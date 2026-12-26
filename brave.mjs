@@ -43,18 +43,28 @@ function launch(extra, quiet) {
   const [cmd, all] = fs.existsSync(lnk) ? ['explorer.exe', [lnk]] : [EXE, args];
   spawn(cmd, all, { detached: true, stdio: 'ignore' }).unref();
 }
+// Several sessions can begin at the same moment: one of them starts Brave, the others wait for it.
+const LOCK = path.join(os.tmpdir(), `brave-start-${PORT}.lock`);
+function lock() {
+  try { if (Date.now() - fs.statSync(LOCK).mtimeMs > 60000) fs.unlinkSync(LOCK); } catch {} // left behind by a start that was cut off
+  try { fs.closeSync(fs.openSync(LOCK, 'wx')); return true; } catch { return false; }
+}
 async function ensure(warm) {
   let ws = await probe(250), how = 'Brave started';
   if (ws) return { ws, how: '' };
-  if (running()) {
-    if (warm) return null; // never restart an open browser just because a session began
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', path.join(import.meta.dirname, 'brave-close.ps1'), '-DataDir', DATA, '-Port', PORT], { encoding: 'utf8', windowsHide: true });
-    if (r.status === 0) { launch(['--restore-last-session']); how = 'Brave was open without the port: restarted, tabs restored'; }
-    else if (r.status === 2) how = ''; // it does have the port and is still starting up
-    else throw new Stop((r.stdout || r.stderr || 'could not close Brave').trim());
-  } else launch([], warm);
-  for (const end = Date.now() + 20000; Date.now() < end; await sleep(30)) if ((ws = await probe(150))) return { ws, how };
-  throw new Stop(`port ${PORT} did not answer`);
+  for (const end = Date.now() + 65000; !lock() && Date.now() < end; await sleep(100)) if (warm) return null;
+  try {
+    if ((ws = await probe(250))) return { ws, how: '' };
+    if (running()) {
+      if (warm) return null; // never restart an open browser just because a session began
+      const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', path.join(import.meta.dirname, 'brave-close.ps1'), '-DataDir', DATA, '-Port', PORT], { encoding: 'utf8', windowsHide: true });
+      if (r.status === 0) { launch(['--restore-last-session']); how = 'Brave was open without the port: restarted, tabs restored'; }
+      else if (r.status === 2) how = ''; // it does have the port and is still starting up
+      else throw new Stop((r.stdout || r.stderr || 'could not close Brave').trim());
+    } else launch([], warm);
+    for (const end = Date.now() + 20000; Date.now() < end; await sleep(30)) if ((ws = await probe(150))) return { ws, how };
+    throw new Stop(`port ${PORT} did not answer`);
+  } finally { fs.rmSync(LOCK, { force: true }); }
 }
 
 // ---------- browser connection ----------
