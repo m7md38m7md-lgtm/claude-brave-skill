@@ -87,6 +87,10 @@ git -C "$HOME/.claude/skills/brave" pull
 
 To remove it, delete `~/.claude/skills/brave` and anything you added from the Optional section.
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 <div dir="rtl">
@@ -104,6 +108,8 @@ To remove it, delete `~/.claude/skills/brave` and anything you added from the Op
 **التركيب:** ثبّت [Node.js](https://nodejs.org/) (إصدار 22 أو أحدث) و[Git for Windows](https://git-scm.com/downloads/win)، ثم انسخ الأمر من قسم [Install](#install) وشغّله في PowerShell. بعدها افتح جلسة جديدة في Claude Code واكتب `/brave` ومعها طلبك.
 
 **التشغيل التلقائي:** إذا تبي Brave يفتح مع كل جلسة، أو تبي Claude يستخدمه بدون ما تكتب `/brave`، انسخ الإضافات من قسم [Optional](#optional).
+
+**الرخصة:** [MIT](LICENSE). تقدر تستخدمها وتعدلها وتنشرها، بشرط يبقى نص الرخصة معها.
 
 </div>
 
